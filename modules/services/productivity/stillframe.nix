@@ -7,7 +7,7 @@
 # write, which the upstream module doesn't handle. Back up db.sqlite (it is
 # WAL: stop the service or use sqlite3 .backup) and the R2 bucket together.
 #
-# Media lives in the R2 bucket "stillframe"; devices fetch and upload directly.
+# Media lives in the R2 bucket "stillframe-app"; devices fetch and upload directly.
 #
 # Exposure: Caddy (LAN) and the cloudflared tunnel, bound to loopback. Apple ATS needs HTTPS for a
 # non-.local name. Bonjour is off because it would advertise the loopback
@@ -31,7 +31,7 @@ in
       # The endpoint and access key id come from the environment file, so the
       # account id stays out of this public repo.
       storage = mkIf hasR2Secrets {
-        bucket = mkDefault "stillframe";
+        bucket = mkDefault "stillframe-app";
         secretAccessKeyFile = config.age.secrets.stillframe-s3-secret.path;
         environmentFile = config.age.secrets.stillframe-s3-env.path;
       };
