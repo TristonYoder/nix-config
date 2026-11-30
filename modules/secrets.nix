@@ -134,7 +134,7 @@ with lib;
     })
 
     # stillframe's R2 storage. Declared once both files exist (see stillframe.nix).
-    // (optionalAttrs (config.services.stillframe.enable && pathExists ../secrets/stillframe-s3-secret.age && pathExists ../secrets/stillframe-s3-env.age) {
+    // (optionalAttrs ((config.services.stillframe.enable or false) && pathExists ../secrets/stillframe-s3-secret.age && pathExists ../secrets/stillframe-s3-env.age) {
       "stillframe-s3-secret" = { file = ../secrets/stillframe-s3-secret.age; owner = "root"; group = "root"; mode = "0400"; };
       "stillframe-s3-env" = { file = ../secrets/stillframe-s3-env.age; owner = "root"; group = "root"; mode = "0400"; };
     })
