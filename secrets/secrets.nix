@@ -178,6 +178,12 @@ in
   # service via systemd LoadCredential. See modules/services/productivity/stillframe.nix.
   "stillframe-bootstrap-token.age".publicKeys = davidKeys;
 
+  # Stillframe media storage (Cloudflare R2). The secret access key (raw, single
+  # line), and an environment file with STILLFRAME_S3_ENDPOINT and
+  # STILLFRAME_S3_ACCESS_KEY_ID.
+  "stillframe-s3-secret.age".publicKeys = davidKeys;
+  "stillframe-s3-env.age".publicKeys = davidKeys;
+
   # Plex token for JellyPlex-Watched
   "plex-token.age".publicKeys = davidKeys;
 

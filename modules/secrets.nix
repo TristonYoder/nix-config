@@ -133,6 +133,12 @@ with lib;
       "stillframe-bootstrap-token" = { file = ../secrets/stillframe-bootstrap-token.age; owner = "root"; group = "root"; mode = "0400"; };
     })
 
+    # stillframe's R2 storage. Declared once both files exist (see stillframe.nix).
+    // (optionalAttrs (config.services.stillframe.enable && pathExists ../secrets/stillframe-s3-secret.age && pathExists ../secrets/stillframe-s3-env.age) {
+      "stillframe-s3-secret" = { file = ../secrets/stillframe-s3-secret.age; owner = "root"; group = "root"; mode = "0400"; };
+      "stillframe-s3-env" = { file = ../secrets/stillframe-s3-env.age; owner = "root"; group = "root"; mode = "0400"; };
+    })
+
     // (optionalAttrs config.modules.services.gaming.romm.enable {
       # Encrypted to davidKeys only — enabling romm on another host requires
       # re-encrypting these secrets to that host's key first.

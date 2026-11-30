@@ -4,8 +4,10 @@
 #
 # Data stays at the module default (/var/lib/private/stillframe, DynamicUser).
 # A dataDir elsewhere would need a pre-created directory the dynamic UID can
-# write, which the upstream module doesn't handle. Back up db.sqlite and
-# blobs/ together; the DB is WAL, so stop the service or use sqlite3 .backup.
+# write, which the upstream module doesn't handle. Back up db.sqlite (it is
+# WAL: stop the service or use sqlite3 .backup) and the R2 bucket together.
+#
+# Media lives in the R2 bucket "stillframe"; devices fetch and upload directly.
 #
 # Exposure: Caddy (LAN) and the cloudflared tunnel, bound to loopback. Apple ATS needs HTTPS for a
 # non-.local name. Bonjour is off because it would advertise the loopback
@@ -17,10 +19,23 @@ with lib;
 let
   cfg = config.services.stillframe;
   domain = "app.stillfra.me";
+  hasR2Secrets = builtins.pathExists ../../../secrets/stillframe-s3-secret.age
+    && builtins.pathExists ../../../secrets/stillframe-s3-env.age;
 in
 {
   config = mkIf cfg.enable {
+    warnings = optional (!hasR2Secrets)
+      "stillframe: secrets/stillframe-s3-secret.age and stillframe-s3-env.age are missing (or not yet git-added), so it starts without storage and refuses uploads.";
+
     services.stillframe = {
+      # The endpoint and access key id come from the environment file, so the
+      # account id stays out of this public repo.
+      storage = mkIf hasR2Secrets {
+        bucket = mkDefault "stillframe";
+        secretAccessKeyFile = config.age.secrets.stillframe-s3-secret.path;
+        environmentFile = config.age.secrets.stillframe-s3-env.path;
+      };
+
       bind = mkDefault "127.0.0.1";
       openFirewall = mkDefault false;
       publicUrl = mkDefault "https://${domain}";
@@ -44,10 +59,7 @@ in
       };
     };
 
-    # Caddy proxies WebSockets (/v1/ws) and streams request bodies without a
-    # size limit or read timeout by default, and the Caddy provider adds no
-    # encode directive, so multi-GB PUT /v1/blobs/* uploads, the 20 s WS
-    # pings, and Range / ETag headers all pass through untouched.
+    # Caddy proxies WebSockets (/v1/ws); media does not pass through it.
     modules.services.vHosts.hosts.${domain} = {
       reverseProxyPort = cfg.port;
       displayName = "Stillframe";
