@@ -251,9 +251,9 @@ in
   # The domain lives in the b1church flake's deployment.nix, not here: it is
   # baked into the frontend images at build time, so it belongs with the build.
   # The module asserts the two still agree.
-  # Simple Screen signage server — https://simplescreen.7co.dev (Caddy, LAN).
-  # Wrapper: modules/services/productivity/simplescreen.nix.
-  services.simplescreen.enable = true;
+  # Stillframe signage server — https://app.stillfra.me (Caddy, LAN).
+  # Wrapper: modules/services/productivity/stillframe.nix.
+  services.stillframe.enable = true;
 
   services.b1church = {
     enable = true;
