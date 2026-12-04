@@ -80,18 +80,18 @@
     # dry-runs and PRs. Takes no inputs of its own, so it adds no lock churn.
     b1church.url = "github:TristonYoder/b1church-flake";
 
-    # Simple Screen — Apple TV signage server. Flake owns the Rust server and
-    # NixOS module; modules/services/productivity/simplescreen.nix is the
+    # Stillframe — Apple TV signage server. Flake owns the Rust server and
+    # NixOS module; modules/services/productivity/stillframe.nix is the
     # local wrapper (vHost + agenix token). Upgrade with
-    # `nix flake update simplescreen` — migrations can't be rolled back, so
-    # back up /var/lib/private/simplescreen first.
-    simplescreen = {
-      url = "github:TristonYoder/simplescreen";
+    # `nix flake update stillframe` — migrations can't be rolled back, so
+    # back up /var/lib/private/stillframe first.
+    stillframe = {
+      url = "github:TristonYoder/stillframe";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, nixpkgs-runner, home-manager, home-manager-unstable, plasma-manager, nix-darwin, nix-homebrew, nix-bitcoin, nixos-vscode-server, agenix, nixos-hardware, nixos-raspberrypi, flake-utils, iopenpod-flake, iopodcli, blueprint, folge-nix, hermes-agent, b1church, simplescreen, ... }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, nixpkgs-runner, home-manager, home-manager-unstable, plasma-manager, nix-darwin, nix-homebrew, nix-bitcoin, nixos-vscode-server, agenix, nixos-hardware, nixos-raspberrypi, flake-utils, iopenpod-flake, iopodcli, blueprint, folge-nix, hermes-agent, b1church, stillframe, ... }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
@@ -188,9 +188,9 @@
             # paths), david-only, kept out of ./modules for the same reason.
             b1church.nixosModules.default
             ./modules/services/productivity/b1church.nix
-            # Simple Screen — external module + wrapper, david-only.
-            simplescreen.nixosModules.default
-            ./modules/services/productivity/simplescreen.nix
+            # Stillframe — external module + wrapper, david-only.
+            stillframe.nixosModules.default
+            ./modules/services/productivity/stillframe.nix
             # nix-bitcoin.nixosModules.default  # Only include when bitcoin.nix is enabled
 
             # Home Manager
