@@ -1,0 +1,253 @@
+name: Stillframe Bump
+# Purpose:
+#   Keeps david on the latest Stillframe main. When a newer commit of TristonYoder/stillframe has passed its CI, this
+#   updates only the `stillframe` input in flake.lock, dry-runs david's configuration, merges the change through a
+#   pull request and starts the deploy for david.
+#
+# Triggers:
+#   - repository_dispatch `stillframe-main`: sent by Stillframe's CI after a green push to main (needs a token in
+#     that repository; the event carries no data, this workflow reads main itself)
+#   - every 30 minutes: finds the same commit without any token, so the dispatch is only a shortcut
+#   - workflow_dispatch: on demand
+#
+# Pausing:
+#   Set the repository variable STILLFRAME_AUTO_BUMP to `off` (Settings > Secrets and variables > Actions >
+#   Variables). Nothing is bumped while it is off. Delete it or set anything else to resume.
+#
+# Notes:
+#   - Stillframe's database migrations cannot be rolled back. The server saves a snapshot before it migrates and
+#     keeps the last three in its data directory (/var/lib/private/stillframe/backups).
+#   - A merge made with GITHUB_TOKEN does not start the normal Test and Deploy workflows, so the deploy is started
+#     explicitly (workflow_dispatch is exempt from that rule).
+#   - If the PR cannot be merged by this workflow it is left open for a manual merge and nothing is deployed.
+#
+# Required Secrets (already used by the flake updater):
+#   - SSH_PRIVATE_KEY, NIXOS_SERVER_USER, HEADSCALE_LOGIN_SERVER, HEADSCALE_AUTHKEY
+#   - MATRIX_HOMESERVER_URL, MATRIX_ROOM_ID, MATRIX_ACCESS_TOKEN
+
+on:
+  repository_dispatch:
+    types: [stillframe-main]
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+# One bump at a time; a second trigger waits instead of racing the first.
+concurrency:
+  group: stillframe-bump
+  cancel-in-progress: false
+
+env:
+  STILLFRAME_REPO: TristonYoder/stillframe
+  MATRIX_HOMESERVER_URL: ${{ secrets.MATRIX_HOMESERVER_URL }}
+  MATRIX_ROOM_ID: ${{ secrets.MATRIX_ROOM_ID }}
+  MATRIX_ACCESS_TOKEN: ${{ secrets.MATRIX_ACCESS_TOKEN }}
+
+jobs:
+  # Cheap decision first: most runs end here in a few seconds without installing Nix.
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      bump: ${{ steps.decide.outputs.bump }}
+      rev: ${{ steps.decide.outputs.rev }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Decide whether there is something to bump
+      id: decide
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        PAUSE: ${{ vars.STILLFRAME_AUTO_BUMP }}
+      run: |
+        set -euo pipefail
+        no() { echo "bump=false" >> "$GITHUB_OUTPUT"; echo "Nothing to do: $1"; exit 0; }
+
+        [ "$PAUSE" = "off" ] && no "paused (STILLFRAME_AUTO_BUMP is off)"
+
+        OPEN=$(gh pr list --state open --json headRefName \
+          --jq '[.[] | select(.headRefName | startswith("stillframe-bump-"))] | length')
+        [ "$OPEN" = "0" ] || no "a bump pull request is already open"
+
+        LOCKED=$(jq -r '.nodes.stillframe.locked.rev' flake.lock)
+        HEAD=$(gh api "repos/$STILLFRAME_REPO/commits/main" --jq .sha)
+        [ "$LOCKED" != "$HEAD" ] || no "already on $HEAD"
+
+        # Only ever move forward along main's history.
+        STATUS=$(gh api "repos/$STILLFRAME_REPO/compare/$LOCKED...$HEAD" --jq .status)
+        [ "$STATUS" = "ahead" ] || no "main is $STATUS relative to the locked commit"
+
+        # Its CI must have finished and be green.
+        TOTAL=$(gh api "repos/$STILLFRAME_REPO/commits/$HEAD/check-runs?per_page=100" --jq .total_count)
+        BAD=$(gh api "repos/$STILLFRAME_REPO/commits/$HEAD/check-runs?per_page=100" \
+          --jq '[.check_runs[] | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral")] | length')
+        { [ "$TOTAL" -gt 0 ] && [ "$BAD" = "0" ]; } || no "CI on $HEAD is not green yet ($BAD of $TOTAL not passing)"
+
+        echo "Bumping stillframe from $LOCKED to $HEAD"
+        echo "bump=true" >> "$GITHUB_OUTPUT"
+        echo "rev=$HEAD" >> "$GITHUB_OUTPUT"
+
+  bump:
+    runs-on: ubuntu-latest
+    needs: check
+    if: needs.check.outputs.bump == 'true'
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REV: ${{ needs.check.outputs.rev }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Notify start
+      id: notify-start
+      continue-on-error: true
+      uses: ./.github/actions/matrix-notification
+      with:
+        message: |
+          🔄 Bumping Stillframe on david
+          Workflow: Stillframe Bump
+          Commit: ${{ needs.check.outputs.rev }}
+        room_id: ${{ secrets.MATRIX_ROOM_ID }}
+        homeserver_url: ${{ secrets.MATRIX_HOMESERVER_URL }}
+        access_token: ${{ secrets.MATRIX_ACCESS_TOKEN }}
+
+    - name: Install Nix
+      uses: cachix/install-nix-action@v27
+      with:
+        nix_path: nixpkgs=channel:nixos-unstable
+
+    - name: Update the stillframe input
+      id: update
+      run: |
+        set -euo pipefail
+        nix flake update stillframe
+        if git diff --quiet flake.lock; then
+          echo "::error::flake.lock did not change"
+          exit 1
+        fi
+        NEW=$(jq -r '.nodes.stillframe.locked.rev' flake.lock)
+        if [ "$NEW" != "$REV" ]; then
+          echo "::error::main moved to $NEW while this run was starting (expected $REV); the next run will pick it up"
+          exit 1
+        fi
+        echo "short=${NEW:0:7}" >> "$GITHUB_OUTPUT"
+        git diff --stat flake.lock
+
+    - name: Commit on a branch
+      id: branch
+      env:
+        SHORT: ${{ steps.update.outputs.short }}
+      run: |
+        set -euo pipefail
+        BRANCH="stillframe-bump-$SHORT"
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git checkout -b "$BRANCH"
+        git add flake.lock
+        git commit -m "chore: update stillframe to $SHORT"
+        git push origin "$BRANCH"
+        echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
+    - name: Setup Tailscale (Headscale)
+      uses: tailscale/github-action@v2
+      with:
+        authkey: ${{ secrets.HEADSCALE_AUTHKEY }}
+        tags: tag:github-actions
+        version: 1.98.10
+        args: --login-server ${{ secrets.HEADSCALE_LOGIN_SERVER }}
+
+    - name: Wait for Tailscale connection
+      run: sleep 10
+
+    - name: Configure SSH
+      env:
+        SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      run: |
+        mkdir -p ~/.ssh
+        {
+          echo "Host *"
+          echo "  StrictHostKeyChecking no"
+          echo "  UserKnownHostsFile /dev/null"
+        } >> ~/.ssh/config
+        chmod 600 ~/.ssh/config
+        printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+        chmod 600 ~/.ssh/id_ed25519
+
+    - name: Dry-run david's configuration
+      env:
+        SSH_USER: ${{ secrets.NIXOS_SERVER_USER }}
+      timeout-minutes: 60
+      run: |
+        set -euo pipefail
+        HOST="david.vpn.theyoder.family"
+        DIR=/tmp/stillframe-bump-test
+
+        ok=0
+        for try in 1 2 3; do
+          if timeout 10s ssh "$SSH_USER@$HOST" "echo connected"; then ok=1; break; fi
+          echo "SSH attempt $try failed"; sleep $((try * 5))
+        done
+        [ "$ok" = "1" ] || { echo "::error::could not reach $HOST"; exit 1; }
+
+        trap 'ssh "$SSH_USER@$HOST" "rm -rf $DIR" || true' EXIT
+
+        rsync -az --delete \
+          --exclude='.git' --exclude='.github' --exclude='*.save' --exclude='nextcloud/admin-pass' \
+          ./ "$SSH_USER@$HOST:$DIR/"
+
+        ssh "$SSH_USER@$HOST" "set -e; cd $DIR; sudo nixos-rebuild dry-run --flake .#david"
+
+    - name: Open the pull request
+      id: pr
+      env:
+        BRANCH: ${{ steps.branch.outputs.branch }}
+        SHORT: ${{ steps.update.outputs.short }}
+      run: |
+        set -euo pipefail
+        URL=$(gh pr create --base main --head "$BRANCH" \
+          --title "chore: update stillframe to $SHORT" \
+          --body "Automated bump of the stillframe input to https://github.com/$STILLFRAME_REPO/commit/$REV, which passed its CI. david's configuration dry-ran successfully with it.
+
+        Stillframe's database migrations cannot be rolled back; the server snapshots its database before migrating (the last three are kept in /var/lib/private/stillframe/backups).")
+        echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+    - name: Merge it
+      id: merge
+      env:
+        PR_URL: ${{ steps.pr.outputs.url }}
+      run: |
+        set -euo pipefail
+        if gh pr merge "$PR_URL" --merge --delete-branch; then
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::could not merge automatically; the pull request is left open for a manual merge"
+          echo "merged=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Deploy david
+      if: steps.merge.outputs.merged == 'true'
+      run: gh workflow run deploy-nixos-config.yml --ref main -f hosts=david
+
+    - name: Notify result
+      if: always()
+      continue-on-error: true
+      uses: ./.github/actions/matrix-notification
+      with:
+        message: |
+          ${{ job.status == 'success' && steps.merge.outputs.merged == 'true' && '✅ Stillframe bumped, deploying david' || job.status == 'success' && '⚠️ Stillframe bump PR left open (could not merge automatically)' || '❌ Stillframe bump failed' }}
+          ${{ steps.pr.outputs.url }}
+        room_id: ${{ secrets.MATRIX_ROOM_ID }}
+        homeserver_url: ${{ secrets.MATRIX_HOMESERVER_URL }}
+        access_token: ${{ secrets.MATRIX_ACCESS_TOKEN }}
+        thread_id: ${{ steps.notify-start.outputs.event_id }}
