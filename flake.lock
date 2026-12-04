@@ -36,15 +36,16 @@
     },
     "artcraft-nix": {
       "locked": {
-        "lastModified": 1793739651,
-        "narHash": "sha256-29PgkXSyQmCh5rybU8oDewQ6Ffrp/Mni/DAxEN4TcgI=",
-        "owner": "applicative-systems",
+        "lastModified": 1796397676,
+        "narHash": "sha256-EDoEp2tvHWotPMIsZ5qzfRj/JUDIPO8N2QwrKjHkL80=",
+        "owner": "TristonYoder",
         "repo": "artcraft-nix",
-        "rev": "398b22b9a6a8516a1e10c3642f0cc02d2db30a91",
+        "rev": "b41346629a804af436263cee36cfb27d41d95d88",
         "type": "github"
       },
       "original": {
-        "owner": "applicative-systems",
+        "owner": "TristonYoder",
+        "ref": "bump-cadcraft-0.21",
         "repo": "artcraft-nix",
         "type": "github"
       }

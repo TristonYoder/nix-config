@@ -93,7 +93,7 @@
     # ArtCraft suite (CADCraft et al.) packaged for Linux and Darwin by
     # applicative-systems. Source builds pinned in its nix/tamal/lock.json.
     # Consumed by profiles/workstation.nix (Linux) and profiles/darwin.nix (macOS).
-    artcraft-nix.url = "github:applicative-systems/artcraft-nix";
+    artcraft-nix.url = "github:TristonYoder/artcraft-nix/bump-cadcraft-0.21";
   };
 
   outputs = { self, nixpkgs, nixpkgs-unstable, nixpkgs-runner, home-manager, home-manager-unstable, plasma-manager, nix-darwin, nix-homebrew, nix-bitcoin, nixos-vscode-server, agenix, nixos-hardware, nixos-raspberrypi, flake-utils, iopenpod-flake, iopodcli, blueprint, folge-nix, hermes-agent, b1church, stillframe, artcraft-nix, ... }:
