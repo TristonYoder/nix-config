@@ -89,9 +89,14 @@
       url = "github:TristonYoder/stillframe";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # ArtCraft suite (CADCraft et al.) packaged for Linux and Darwin by
+    # applicative-systems. Source builds pinned in its nix/tamal/lock.json.
+    # Consumed by profiles/workstation.nix (Linux) and profiles/darwin.nix (macOS).
+    artcraft-nix.url = "github:TristonYoder/artcraft-nix/bump-cadcraft-0.21";
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, nixpkgs-runner, home-manager, home-manager-unstable, plasma-manager, nix-darwin, nix-homebrew, nix-bitcoin, nixos-vscode-server, agenix, nixos-hardware, nixos-raspberrypi, flake-utils, iopenpod-flake, iopodcli, blueprint, folge-nix, hermes-agent, b1church, stillframe, ... }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, nixpkgs-runner, home-manager, home-manager-unstable, plasma-manager, nix-darwin, nix-homebrew, nix-bitcoin, nixos-vscode-server, agenix, nixos-hardware, nixos-raspberrypi, flake-utils, iopenpod-flake, iopodcli, blueprint, folge-nix, hermes-agent, b1church, stillframe, artcraft-nix, ... }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
@@ -210,7 +215,7 @@
           ];
 
           specialArgs = {
-            inherit self nixpkgs nixpkgs-unstable nixpkgs-runner nix-bitcoin iopenpod-flake iopodcli blueprint;
+            inherit self nixpkgs nixpkgs-unstable nixpkgs-runner nix-bitcoin iopenpod-flake iopodcli blueprint artcraft-nix;
           };
         };
 
@@ -257,7 +262,7 @@
           ];
 
           specialArgs = {
-            inherit self nixpkgs nixpkgs-unstable iopenpod-flake iopodcli;
+            inherit self nixpkgs nixpkgs-unstable iopenpod-flake iopodcli artcraft-nix;
           };
         };
 
@@ -304,7 +309,7 @@
           ];
 
           specialArgs = {
-            inherit self nixpkgs nixpkgs-unstable iopenpod-flake;
+            inherit self nixpkgs nixpkgs-unstable iopenpod-flake artcraft-nix;
           };
         };
 
@@ -341,7 +346,7 @@
           ];
 
           specialArgs = {
-            inherit self nixpkgs nixpkgs-unstable iopenpod-flake nixos-hardware;
+            inherit self nixpkgs nixpkgs-unstable iopenpod-flake nixos-hardware artcraft-nix;
           };
         };
 
@@ -690,7 +695,7 @@
               ];
 
               specialArgs = {
-                inherit nixpkgs nixpkgs-unstable;
+                inherit nixpkgs nixpkgs-unstable artcraft-nix;
               };
             };
         in

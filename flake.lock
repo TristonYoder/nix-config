@@ -34,6 +34,22 @@
         "type": "github"
       }
     },
+    "artcraft-nix": {
+      "locked": {
+        "lastModified": 1796397676,
+        "narHash": "sha256-EDoEp2tvHWotPMIsZ5qzfRj/JUDIPO8N2QwrKjHkL80=",
+        "owner": "TristonYoder",
+        "repo": "artcraft-nix",
+        "rev": "b41346629a804af436263cee36cfb27d41d95d88",
+        "type": "github"
+      },
+      "original": {
+        "owner": "TristonYoder",
+        "ref": "bump-cadcraft-0.21",
+        "repo": "artcraft-nix",
+        "type": "github"
+      }
+    },
     "b1church": {
       "locked": {
         "lastModified": 1792760677,
@@ -859,6 +875,7 @@
     "root": {
       "inputs": {
         "agenix": "agenix",
+        "artcraft-nix": "artcraft-nix",
         "b1church": "b1church",
         "blueprint": "blueprint",
         "flake-utils": "flake-utils_2",
