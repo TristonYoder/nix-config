@@ -63,6 +63,10 @@
     iopodcli.url = "github:TristonYoder/iOpenPodCLI";
     blueprint.url = "github:TristonYoder/blueprint";
 
+    # Folge (folge.me) step-by-step guide app, Apple Silicon only. Version tracked
+    # by the folge-nix flake's daily update workflow.
+    folge-nix.url = "github:TristonYoder/folge-nix";
+
     # Hermes Agent (NousResearch) — official NixOS module
     # Pinned to the Host-header DNS-rebinding fix (d3df14a7, 2026-08-23) that
     # makes HERMES_DASHBOARD_PUBLIC_URL participate in Host validation — the
@@ -92,7 +96,7 @@
     artcraft-nix.url = "github:applicative-systems/artcraft-nix";
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, nixpkgs-runner, home-manager, home-manager-unstable, plasma-manager, nix-darwin, nix-homebrew, nix-bitcoin, nixos-vscode-server, agenix, nixos-hardware, nixos-raspberrypi, flake-utils, iopenpod-flake, iopodcli, blueprint, hermes-agent, b1church, stillframe, artcraft-nix, ... }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, nixpkgs-runner, home-manager, home-manager-unstable, plasma-manager, nix-darwin, nix-homebrew, nix-bitcoin, nixos-vscode-server, agenix, nixos-hardware, nixos-raspberrypi, flake-utils, iopenpod-flake, iopodcli, blueprint, folge-nix, hermes-agent, b1church, stillframe, artcraft-nix, ... }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
@@ -649,7 +653,7 @@
         let
           # Shared builder for macOS hosts. Every Mac uses the tristonyoder user;
           # per-host differences are the platform and any extra Home Manager modules.
-          mkDarwinHost = { system, hostDir, extraHomeModules ? [ ] }:
+          mkDarwinHost = { system, hostDir, extraHomeModules ? [ ], extraModules ? [ ] }:
             nix-darwin.lib.darwinSystem {
               inherit system;
 
@@ -659,6 +663,7 @@
                 ./profiles/darwin.nix
                 ./modules/darwin/github-runner.nix  # opt-in: modules.services.development.githubRunner
                 hostDir
+              ] ++ extraModules ++ [
 
                 # nix-homebrew - Homebrew installation management
                 nix-homebrew.darwinModules.nix-homebrew
@@ -702,6 +707,23 @@
           "Tristons-MacBook-Pro" = mkDarwinHost {
             system = "aarch64-darwin";
             hostDir = ./hosts/tristons-mbp/configuration.nix;
+            extraHomeModules = [
+              ./home/modules/apple-mail-mcp.nix
+              { modules.mcp.appleMail.enable = true; }
+            ];
+            # Folge is installed system-wide; nix-darwin links the .app into /Applications/Nix Apps.
+            extraModules = [
+              { environment.systemPackages = [ folge-nix.packages.aarch64-darwin.folge ]; }
+            ];
+          };
+
+          # ---------------------------------------------------------------------------
+          # Tristons-MacBook-Air - macOS MacBook Air (Apple Silicon, M3)
+          # Same profile as Tristons-MacBook-Pro, without the linux-builder VM
+          # ---------------------------------------------------------------------------
+          "Tristons-MacBook-Air" = mkDarwinHost {
+            system = "aarch64-darwin";
+            hostDir = ./hosts/tristons-mba/configuration.nix;
             extraHomeModules = [
               ./home/modules/apple-mail-mcp.nix
               { modules.mcp.appleMail.enable = true; }
