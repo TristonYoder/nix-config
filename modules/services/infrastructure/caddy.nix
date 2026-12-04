@@ -37,7 +37,7 @@ in
           "github.com/caddy-dns/cloudflare@v0.2.1"
           "github.com/greenpau/caddy-security@v1.1.29"
         ];
-        hash = "sha256-9NKDO685BEh+/cRnhlg2rqKPEgu9ssuUnmPYz5ddNTk=";
+        hash = "sha256-im7cOZP0br+ng8ldtCOPpJHpPI5Mcn1t+tHRymIagR4=";
       };
       globalConfig = ''
         email ${cfg.email}
