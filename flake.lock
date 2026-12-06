@@ -36,11 +36,11 @@
     },
     "artcraft-nix": {
       "locked": {
-        "lastModified": 1796397676,
+        "lastModified": 1796526678,
         "narHash": "sha256-EDoEp2tvHWotPMIsZ5qzfRj/JUDIPO8N2QwrKjHkL80=",
         "owner": "TristonYoder",
         "repo": "artcraft-nix",
-        "rev": "b41346629a804af436263cee36cfb27d41d95d88",
+        "rev": "9e37f17460babd8787c8d478bac76cf93c0b1c50",
         "type": "github"
       },
       "original": {
