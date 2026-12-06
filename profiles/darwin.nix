@@ -1,7 +1,7 @@
 # Darwin (macOS) Profile
 # Configuration for macOS machines using nix-darwin
 
-{ config, pkgs, lib, ... }:
+{ config, pkgs, lib, artcraft-nix, ... }:
 
 {
   # =============================================================================
@@ -24,8 +24,11 @@
     # AI
     ollama
     cherry-studio
+
+    # ArtCraft suite: CADCraft (applicative-systems/artcraft-nix)
+    artcraft-nix.packages.${pkgs.stdenv.hostPlatform.system}.cadcraft
   ];
-  
+
   # =============================================================================
   # HOMEBREW INTEGRATION
   # =============================================================================

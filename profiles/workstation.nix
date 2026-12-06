@@ -2,7 +2,7 @@
 # Shared desktop applications and development tools for all workstations
 # Imported by server.nix and individual workstation hosts
 
-{ config, pkgs, lib, nixpkgs-unstable, iopenpod-flake, ... }:
+{ config, pkgs, lib, nixpkgs-unstable, iopenpod-flake, artcraft-nix, ... }:
 
 {
   # Import the base desktop profile for KDE and core desktop functionality
@@ -82,6 +82,9 @@
 
     # iPod management (packaged via TristonYoder/iopenpod-flake)
     iopenpod
+
+    # ArtCraft suite: CADCraft (applicative-systems/artcraft-nix)
+    artcraft-nix.packages.${pkgs.stdenv.hostPlatform.system}.cadcraft
   ];
   
   # =============================================================================
