@@ -7,6 +7,7 @@
     ./cortendesk.nix
     ./rustdesk-agent.nix
     ./headscale.nix
+    ./netboot.nix
     ./nix-cache-server.nix
     ./postgresql.nix
     ./scrutiny.nix
