@@ -251,6 +251,10 @@ in
   # The domain lives in the b1church flake's deployment.nix, not here: it is
   # baked into the frontend images at build time, so it belongs with the build.
   # The module asserts the two still agree.
+  # Stillframe signage server — https://app.stillfra.me (Caddy, LAN).
+  # Wrapper: modules/services/productivity/stillframe.nix.
+  services.stillframe.enable = true;
+
   services.b1church = {
     enable = true;
     supportEmail = "triston@7andco.studio";
