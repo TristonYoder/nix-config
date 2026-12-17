@@ -30,6 +30,20 @@
   ];
 
   # =============================================================================
+  # PRINTERS (declared by IP; mDNS does not cross VLANs)
+  # =============================================================================
+
+  # nix-darwin has no printer option, so (re)create the CUPS queues on activation.
+  # lpadmin -p is idempotent: it updates an existing queue in place.
+  system.activationScripts.postActivation.text = lib.concatStringsSep "\n" (
+    lib.mapAttrsToList (name: p: ''
+      /usr/sbin/lpadmin -p ${name} -E -v ${lib.escapeShellArg p.uri} -m everywhere \
+        -D ${lib.escapeShellArg p.description} -L ${lib.escapeShellArg p.location} \
+        || echo "warning: could not configure printer ${name}" >&2
+    '') (import ../common/printers.nix)
+  );
+
+  # =============================================================================
   # HOMEBREW INTEGRATION
   # =============================================================================
   

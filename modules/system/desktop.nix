@@ -49,6 +49,18 @@ in
     # QtWebEngine for Plasma widgets that embed web content
     environment.systemPackages = [ pkgs.kdePackages.qtwebengine ];
 
+    # Printing: office printers declared by IP (mDNS does not cross VLANs)
+    services.printing.enable = true;
+    hardware.printers = {
+      ensureDefaultPrinter = mkDefault "Front_Office";
+      ensurePrinters = mapAttrsToList (name: p: {
+        inherit name;
+        inherit (p) description location;
+        deviceUri = p.uri;
+        model = "everywhere";
+      }) (import ../../common/printers.nix);
+    };
+
     # Bluetooth
     hardware.bluetooth.enable = true;
 
