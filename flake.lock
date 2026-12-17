@@ -902,11 +902,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797514958,
-        "narHash": "sha256-tm0+xihhY2v97OA/VSwUBLAGIxuNK+aeumx99KAeF54=",
+        "lastModified": 1797528861,
+        "narHash": "sha256-7NsSoK6u7DdyRhmdgD2M521T5kmQoM3bRkHpz3Af1Zo=",
         "owner": "TristonYoder",
         "repo": "stillframe",
-        "rev": "256df5d0b0344847cc7284db49f486da2371e1a3",
+        "rev": "3a44ec9cbaa453c981d55fd6b8336a8a15d91520",
         "type": "github"
       },
       "original": {
