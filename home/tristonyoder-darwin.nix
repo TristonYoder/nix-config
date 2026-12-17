@@ -4,10 +4,13 @@
 { config, pkgs, lib, ... }:
 
 {
-  imports = [ ./modules/rustdesk.nix ];
+  imports = [ ./modules/rustdesk.nix ./modules/pco-cli.nix ];
 
   # RustDesk (cask below) pointed at the self-hosted server on pits
   modules.rustdesk.enable = true;
+
+  # Planning Center Services CLI; credentials via `pco auth setup` (not in repo)
+  modules.pcoCli.enable = true;
 
   # =============================================================================
   # MACOS-SPECIFIC PACKAGES
