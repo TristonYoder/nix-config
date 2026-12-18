@@ -195,6 +195,9 @@ in
     # Immich Public Proxy for sharing
     services.immich-public-proxy = {
       enable = true;
+      # 1.15.x (stable) crashes on Immich 3.x shared-link responses
+      # (link.assets undefined); needs the unstable build alongside Immich.
+      package = pkgs-unstable.immich-public-proxy;
       immichUrl = "http://localhost:${toString cfg.port}/";
       openFirewall = true;
       port = cfg.publicProxyPort;
