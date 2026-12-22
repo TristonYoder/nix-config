@@ -251,9 +251,12 @@ in
   # The domain lives in the b1church flake's deployment.nix, not here: it is
   # baked into the frontend images at build time, so it belongs with the build.
   # The module asserts the two still agree.
-  # Stillframe signage server — https://app.stillfra.me (Caddy, LAN).
+  # Stillframe signage server — off. app.stillfra.me is now hosted Stillframe (nix-7andco), and the
+  # organization here starts fresh there. Turning it off also drops app.stillfra.me's Caddy site and
+  # LAN DNS record, which sent local clients here instead of to hosted. Data stays in
+  # /var/lib/private/stillframe and the R2 bucket stillframe-app until they're deleted by hand.
   # Wrapper: modules/services/productivity/stillframe.nix.
-  services.stillframe.enable = true;
+  services.stillframe.enable = false;
 
   services.b1church = {
     enable = true;
