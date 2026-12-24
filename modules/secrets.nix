@@ -75,6 +75,8 @@ with lib;
       "actual-mcp-secrets" = { file = ../secrets/actual-mcp-secrets.age; owner = "root"; group = "docker"; mode = "0440"; };
       # tidarr: docker-only service (docker/media/media-aq.nix), no NixOS module enable
       "tidarr-oidc-secret" = { file = ../secrets/tidarr-oidc-secret.age; mode = "0400"; };
+      # gluetun: WIREGUARD_PRIVATE_KEY=... for the Mullvad tunnel in media-aq.nix
+      "gluetun-wireguard-secrets" = { file = ../secrets/gluetun-wireguard-secrets.age; mode = "0400"; };
       # stageplotifer: docker-only service (docker/productivity/stageplotifer.nix), no NixOS module enable.
       # KEY=VALUE file (OIDC_ISSUER_URL/OIDC_CLIENT_ID/OIDC_CLIENT_SECRET) loaded via environmentFiles.
       "stageplotifer-oidc-secrets" = { file = ../secrets/stageplotifer-oidc-secrets.age; mode = "0400"; };

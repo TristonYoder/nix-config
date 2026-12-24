@@ -98,12 +98,12 @@
   };
   virtualisation.oci-containers.containers."gluetun" = {
     image = "qmcgaw/gluetun:latest";
+    environmentFiles = [ config.age.secrets.gluetun-wireguard-secrets.path ];
     environment = {
       "SERVER_CITIES" = "Chicago IL";
       "VPN_SERVICE_PROVIDER" = "mullvad";
       "VPN_TYPE" = "wireguard";
-      "WIREGUARD_ADDRESSES" = "10.67.161.5/32";
-      "WIREGUARD_PRIVATE_KEY" = "uPNAxw3oRR4gE5bAgGHQkBQPK11DLZO/uPUlG+8n9lk=";
+      "WIREGUARD_ADDRESSES" = "10.64.35.227/32";
       # "WGINTERFACE" = "tun0";
       "PUID" = "1000";
       "PGID" = "1000";
