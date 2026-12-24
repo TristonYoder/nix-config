@@ -51,3 +51,6 @@
 # secrets/local-only/README.md for why. This just guards against a *.nix file
 # ending up in this directory by mistake.
 secrets/local-only/*.nix
+
+# NFS silly-rename temp files (can contain copies of local settings/secrets)
+.nfs*
