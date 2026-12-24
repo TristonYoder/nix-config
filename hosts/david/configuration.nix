@@ -26,6 +26,25 @@ in
   networking.useDHCP = lib.mkForce false;
   networking.interfaces.enp4s0f1.useDHCP = false;
 
+  # Onboard NIC on DHCP, used while the SFPs are unplugged. br0 keeps its
+  # static config; ignoring its routes while it has no carrier lets the DHCP
+  # routes take over, and br0 (metric 0) wins again once the SFP is back.
+  networking.networkmanager.ensureProfiles.profiles.onboard-ethernet = {
+    connection = {
+      id = "onboard-ethernet";
+      type = "ethernet";
+      interface-name = "enp6s0";
+      autoconnect = true;
+    };
+    ipv4.method = "auto";
+    ipv6.method = "auto";
+  };
+  boot.kernel.sysctl = {
+    "net.ipv4.conf.all.ignore_routes_with_linkdown" = 1;
+    "net.ipv4.conf.default.ignore_routes_with_linkdown" = 1;
+    "net.ipv4.conf.br0.ignore_routes_with_linkdown" = 1;
+  };
+
   # =============================================================================
   # SYSTEM IDENTIFICATION
   # =============================================================================
