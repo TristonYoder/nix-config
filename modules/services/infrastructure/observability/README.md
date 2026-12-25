@@ -8,8 +8,8 @@ don't. It can move to another provider, never onto the provider the hosted hosts
 |---|---|---|---|
 | Prometheus | `127.0.0.1:9090` | `/var/lib/prometheus2` | 1 year, at most 20 GB |
 | Alertmanager | `127.0.0.1:9093` | `/var/lib/alertmanager` | |
-| Loki | `127.0.0.1:3100`; push only on `:3110` (Caddy, tailnet) | `/var/lib/loki` | 30 days |
-| Grafana | `:3030`, tailnet only | `/var/lib/grafana` | |
+| Loki | `127.0.0.1:3100`, some local users only; push on `:3110` (Caddy) | `/var/lib/loki` | 30 days |
+| Grafana | `127.0.0.1:3031`; `:3030` (Caddy, tailnet only) | `/var/lib/grafana` | |
 | Status page (Gatus) | `127.0.0.1:8190` behind Caddy, `status.stillfra.me` | `/var/lib/private/gatus-stillframe` | 90 days of checks |
 
 The other hosts' side (exporters, log scrubbing) is in their own repository.
@@ -27,7 +27,7 @@ In `secrets/`, each optional: without it that part is off and the build warns.
 | File | Holds |
 |---|---|
 | `observability-targets.age` | other hosts to scrape, JSON below |
-| `observability-slack-token.age` | a Slack bot token (`xoxb-`, `chat:write`) whose bot is in `#stillframe-infra` |
+| `observability-slack-env.age` | `SLACK_TOKEN=` (bot token, `xoxb-`, `chat:write`) and `SLACK_CHANNEL=`; the bot must be in the channel |
 | `observability-grafana-admin-password.age` | first password of `admin` |
 | `observability-grafana-secret-key.age` | `openssl rand -hex 32`; don't change it later |
 
@@ -41,8 +41,7 @@ entry names its own `job` and `host`. `job="node"` is what "host down" and the d
 ```json
 [
   {"targets": ["<tailnet ip>:9100"],  "labels": {"job": "node",        "host": "stillframe"}},
-  {"targets": ["<tailnet ip>:20241"], "labels": {"job": "cloudflared", "host": "stillframe"}},
-  {"targets": ["<tailnet ip>:12345"], "labels": {"job": "alloy",       "host": "stillframe"}}
+  {"targets": ["<tailnet ip>:20241"], "labels": {"job": "cloudflared", "host": "stillframe"}}
 ]
 ```
 
@@ -50,10 +49,13 @@ Application metrics (hosted Stillframe has no `/metrics` yet) are more entries, 
 is opened on that host:
 
 ```json
-  {"targets": ["<tailnet ip>:<port>"], "labels": {"job": "stillframe-gateway", "host": "stillframe"}}
+  {"targets": ["<tailnet ip>:<port>"], "labels": {"job": "app", "host": "stillframe"}}
 ```
 
 A service on david itself is a `local "<job>" <port>` line in `prometheus.nix`.
+The `job="node"` targets (IPv4 addresses, not names) are also the only ones allowed to push logs (Caddy restarts to pick up
+a change). A host's own firewall must let david read its ports.
+
 Check a new target at `http://127.0.0.1:9090/targets` on david.
 
 ## Alerts
@@ -65,7 +67,8 @@ cd modules/services/infrastructure/observability
 nix shell 'nixpkgs#prometheus^cli' -c promtool test rules rules.test.yml
 ```
 
-On david only the monitoring and ingress units raise "failed". Nothing outside david watches
+Which units a host should be running it says itself (`expected_active_unit`), so their names are
+not listed here. On david only the monitoring and ingress units raise "failed". Nothing outside david watches
 david: if it is down, no alert is sent.
 
 ## Status page
@@ -75,10 +78,18 @@ tunnel: `status.stillfra.me` to `https://localhost:443`, with **Origin Server Na
 `status.stillfra.me` (see the tunnel 502 entry in the root `CLAUDE.md`). Go through Caddy, not port
 8190, which also serves `/metrics`.
 
+Caddy serves only what the page loads and the badges (`status-page.nix`); add a path there if a
+Gatus upgrade breaks the page.
+
 Gatus shows recent checks and at most 30 days of uptime figures. Longer history is in Prometheus
 (`gatus_results_endpoint_success{job="stillframe-status"}`). To show numbers from Prometheus on the
 page later, add an endpoint that queries `http://127.0.0.1:9090/api/v1/query` with a condition on
 `[BODY].data.result[0].value[1]`.
+
+## Disk
+
+Metrics are capped at 20 GB. Loki has no cap: pushes are limited to 512 KB/s and an alert fires
+over 10 GB. To cut it down, shorten `retention_period` in `loki.nix`.
 
 ## Restoring
 

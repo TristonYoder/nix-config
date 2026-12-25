@@ -36,16 +36,24 @@ groups:
         for: 10m
         annotations:
           summary: "{{ $labels.host }}: {{ $labels.name }} failed."
+      # Each host says which units it expects, in expected_active_unit.
       - alert: ServiceNotRunning
         expr: >
-          node_systemd_unit_state{state="active",
-            name=~"(stillframe-gateway|stillframe-hostd|postgresql|cloudflared-tunnel|podman-zitadel|podman-zitadel-login)\\.service"} == 0
+          expected_active_unit{kind=""}
+            unless on (host, name) (node_systemd_unit_state{state="active"} == 1)
         for: 5m
         annotations:
           summary: "{{ $labels.host }}: {{ $labels.name }} is not running."
-      - alert: OrganizationBackupRestarting
-        expr: node_systemd_unit_state{state="activating", name=~"stillframe-backup@.+\\.service"} == 1
+      - alert: ReplicationNotRunning
+        expr: >
+          expected_active_unit{kind="replication"}
+            unless on (host, name) (node_systemd_unit_state{state="active"} == 1)
         for: 15m
+        annotations:
+          summary: "{{ $labels.host }}: {{ $labels.name }} is not replicating."
+      - alert: UnitRestarting
+        expr: increase(node_systemd_service_restart_total{host!="david"}[1h]) > 3
+        for: 5m
         annotations:
           summary: "{{ $labels.host }}: {{ $labels.name }} keeps restarting."
 
@@ -57,15 +65,26 @@ groups:
             or backup_watched_since_timestamp_seconds) > 26 * 3600
         for: 15m
         annotations:
-          summary: "{{ $labels.host }}: {{ $labels.backup }} has not succeeded in 26 hours."
+          summary: "{{ $labels.host }}: {{ $labels.backup }} {{ $labels.org }} has not succeeded in 26 hours."
 
   - name: logs
     rules:
+      - alert: LogShipperDown
+        expr: alloy_up == 0
+        for: 10m
+        annotations:
+          summary: "{{ $labels.host }}: the log shipper is not answering."
       - alert: LogsDropped
         expr: increase(loki_write_dropped_entries_total[15m]) > 0
         for: 15m
         annotations:
           summary: "{{ $labels.host }} is dropping log lines instead of sending them."
+      # Loki has no size limit of its own; 30 days of normal logs is far below this.
+      - alert: LogStoreLarge
+        expr: loki_data_bytes > 10e9
+        for: 30m
+        annotations:
+          summary: "david: stored logs are over 10 GB."
 
   - name: stillframe-status
     rules:

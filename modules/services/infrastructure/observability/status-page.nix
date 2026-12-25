@@ -123,8 +123,14 @@ in
       category = "public";
       monitor = false;
       shortcut = false;
-      # Metrics are for Prometheus on this host, not for visitors.
-      extraConfig = "respond /metrics 404";
+      # Visitors get what the page itself loads and the badges, nothing else: no metrics, no
+      # pushing results in. Gatus matches paths loosely, so this lists what is allowed.
+      extraConfig = ''
+        @method not method GET HEAD
+        respond @method 404
+        @other not path / /endpoints/* /css/* /js/* /img/* /fonts/* /favicon.ico /favicon-* /apple-touch-icon.png /logo-* /manifest.json /api/v1/config /api/v1/endpoints/statuses /api/v1/endpoints/*/statuses /api/v1/endpoints/*/health/badge.svg /api/v1/endpoints/*/uptimes/*/badge.svg /api/v1/endpoints/*/response-times/*/badge.svg /api/v1/endpoints/*/response-times/*/history /api/v1/suites/statuses
+        respond @other 404
+      '';
     };
   };
 }

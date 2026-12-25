@@ -1,4 +1,5 @@
-# Dashboards at http://<david's tailnet name>:3030. The port is open on the tailnet only.
+# Dashboards at http://<david's tailnet name>:3030. Grafana listens on loopback; Caddy passes
+# tailnet clients to it, and the port is open on the tailnet only.
 
 { config, lib, ... }:
 
@@ -14,8 +15,8 @@ in
       enable = true;
       settings = {
         server = {
-          http_addr = "0.0.0.0";
-          http_port = 3030;
+          http_addr = "127.0.0.1";
+          http_port = 3031;
           domain = "david";
         };
         security = {
@@ -60,6 +61,18 @@ in
     systemd.services.grafana.serviceConfig = {
       MemoryMax = "512M";
       CPUQuota = "100%";
+    };
+    services.caddy.virtualHosts."http://:3030" = {
+      logFormat = "output discard";
+      extraConfig = ''
+        @tailnet remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+        handle @tailnet {
+          reverse_proxy 127.0.0.1:3031
+        }
+        handle {
+          respond 403
+        }
+      '';
     };
     networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 3030 ];
   };

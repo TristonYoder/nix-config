@@ -36,7 +36,7 @@ tests:
         alertname: BackupNotSucceeded
         exp_alerts:
           - exp_labels: { host: stillframe, backup: pg }
-            exp_annotations: { summary: "stillframe: pg has not succeeded in 26 hours." }
+            exp_annotations: { summary: "stillframe: pg  has not succeeded in 26 hours." }
   # A recent success wins over an old "watched since".
   - interval: 1h
     input_series:
@@ -48,3 +48,35 @@ tests:
       - eval_time: 30h
         alertname: BackupNotSucceeded
         exp_alerts: []
+  # Expected units: a missing series counts as not running.
+  - interval: 1m
+    input_series:
+      - series: 'expected_active_unit{host="h", name="up.service"}'
+        values: '1x30'
+      - series: 'expected_active_unit{host="h", name="gone.service"}'
+        values: '1x30'
+      - series: 'expected_active_unit{host="h", name="copy.service", kind="replication"}'
+        values: '1x30'
+      - series: 'node_systemd_unit_state{host="h", name="up.service", state="active"}'
+        values: '1x30'
+      - series: 'node_systemd_service_restart_total{host="h", name="copy.service"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ServiceNotRunning
+        exp_alerts:
+          - exp_labels: { host: h, name: gone.service }
+            exp_annotations: { summary: "h: gone.service is not running." }
+      - eval_time: 10m
+        alertname: ReplicationNotRunning
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: ReplicationNotRunning
+        exp_alerts:
+          - exp_labels: { host: h, name: copy.service, kind: replication }
+            exp_annotations: { summary: "h: copy.service is not replicating." }
+      - eval_time: 20m
+        alertname: UnitRestarting
+        exp_alerts:
+          - exp_labels: { host: h, name: copy.service }
+            exp_annotations: { summary: "h: copy.service keeps restarting." }

@@ -38,7 +38,7 @@ in
         (local "caddy" 2019)
         (local "cloudflared" 20241)
       ]
-      ++ optional cfg.has.grafana (local "grafana" 3030)
+      ++ optional cfg.has.grafana (local "grafana" 3031)
       ++ optional status.enable (local "stillframe-status" status.port)
       # Other hosts over the tailnet. Their addresses stay out of this public repo: each entry of
       # the secret names its own job and host labels (see README.md).
@@ -55,6 +55,8 @@ in
         enable = true;
         listenAddress = "127.0.0.1";
         port = 9093;
+        # SLACK_TOKEN and SLACK_CHANNEL, filled into the configuration at start.
+        environmentFile = config.age.secrets.observability-slack-env.path;
         # One instance: no cluster port.
         extraFlags = [ "--cluster.listen-address=" ];
         configuration = {
@@ -75,10 +77,9 @@ in
             name = "slack";
             slack_configs = [{
               api_url = "https://slack.com/api/chat.postMessage";
-              channel = "#stillframe-infra";
+              channel = "$SLACK_CHANNEL";
               send_resolved = true;
-              http_config.authorization.credentials_file =
-                "/run/credentials/alertmanager.service/slack-token";
+              http_config.authorization.credentials = "$SLACK_TOKEN";
               title = ''{{ if eq .Status "firing" }}Alert{{ else }}Resolved{{ end }}: {{ .CommonLabels.alertname }}'';
               text = ''{{ range .Alerts }}{{ .Annotations.summary }}{{ "\n" }}{{ end }}'';
             }];
@@ -93,10 +94,7 @@ in
     };
 
     systemd.services.alertmanager = mkIf cfg.has.slack {
-      serviceConfig = {
-        LoadCredential = [ "slack-token:${config.age.secrets.observability-slack-token.path}" ];
-        MemoryMax = "128M";
-      };
+      serviceConfig.MemoryMax = "128M";
     };
   };
 }

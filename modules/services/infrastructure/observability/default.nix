@@ -8,6 +8,7 @@ with lib;
 let
   cfg = config.modules.services.infrastructure.observability;
   secretFile = name: ../../../../secrets + "/${name}.age";
+  textfileDir = "/var/lib/node-exporter-textfile";
 in
 {
   imports = [
@@ -26,7 +27,7 @@ in
       internal = true;
       default = {
         targets = pathExists (secretFile "observability-targets");
-        slack = pathExists (secretFile "observability-slack-token");
+        slack = pathExists (secretFile "observability-slack-env");
         grafana = pathExists (secretFile "observability-grafana-admin-password")
           && pathExists (secretFile "observability-grafana-secret-key");
       };
@@ -39,7 +40,7 @@ in
       optional (!cfg.has.targets)
         "observability: secrets/observability-targets.age is missing (or not git-added), so only david is scraped."
       ++ optional (!cfg.has.slack)
-        "observability: secrets/observability-slack-token.age is missing, so alerts are not sent."
+        "observability: secrets/observability-slack-env.age is missing, so alerts are not sent."
       ++ optional (!cfg.has.grafana)
         "observability: the Grafana secrets are missing, so Grafana is off.";
 
@@ -49,7 +50,9 @@ in
       listenAddress = "127.0.0.1";
       port = 9100;
       enabledCollectors = [ "systemd" ];
+      extraFlags = [ "--collector.textfile.directory=${textfileDir}" ];
     };
+    systemd.tmpfiles.rules = [ "d ${textfileDir} 0755 root root -" ];
     systemd.services.prometheus-node-exporter.serviceConfig.MemoryMax = "128M";
   };
 }
