@@ -1,0 +1,50 @@
+rule_files:
+  - rules.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node", host="stillframe"}'
+        values: '0x10'
+      - series: 'node_systemd_unit_state{host="david", name="outline-vault-sync.service", state="failed"}'
+        values: '1x20'
+      - series: 'node_systemd_unit_state{host="stillframe", name="x.service", state="failed"}'
+        values: '1x20'
+      # Succeeded at t=0, then nothing.
+      - series: 'backup_last_success_timestamp_seconds{host="stillframe", backup="pg"}'
+        values: '0x1700'
+      - series: 'backup_watched_since_timestamp_seconds{host="stillframe", backup="pg"}'
+        values: '0x1700'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: HostDown
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: HostDown
+        exp_alerts:
+          - exp_labels: { job: node, host: stillframe }
+            exp_annotations: { summary: "stillframe has not answered for 5 minutes." }
+      - eval_time: 11m
+        alertname: UnitFailed
+        exp_alerts:
+          - exp_labels: { host: stillframe, name: x.service, state: failed }
+            exp_annotations: { summary: "stillframe: x.service failed." }
+      - eval_time: 25h
+        alertname: BackupNotSucceeded
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: BackupNotSucceeded
+        exp_alerts:
+          - exp_labels: { host: stillframe, backup: pg }
+            exp_annotations: { summary: "stillframe: pg has not succeeded in 26 hours." }
+  # A recent success wins over an old "watched since".
+  - interval: 1h
+    input_series:
+      - series: 'backup_last_success_timestamp_seconds{host="stillframe", backup="pg"}'
+        values: '0x20 90000x20'
+      - series: 'backup_watched_since_timestamp_seconds{host="stillframe", backup="pg"}'
+        values: '0x40'
+    alert_rule_test:
+      - eval_time: 30h
+        alertname: BackupNotSucceeded
+        exp_alerts: []

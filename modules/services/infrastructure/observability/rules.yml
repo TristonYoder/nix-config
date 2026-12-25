@@ -1,0 +1,81 @@
+# Alert rules. Test after changing: promtool test rules rules.test.yml
+groups:
+  - name: hosts
+    rules:
+      - alert: HostDown
+        expr: up{job="node"} == 0
+        for: 5m
+        annotations:
+          summary: "{{ $labels.host }} has not answered for 5 minutes."
+      - alert: ScrapeTargetDown
+        expr: up{job!="node"} == 0
+        for: 10m
+        annotations:
+          summary: "{{ $labels.job }} on {{ $labels.host }} is not being scraped."
+      - alert: DiskAlmostFull
+        expr: >
+          node_filesystem_avail_bytes{fstype=~"ext4|vfat|xfs|btrfs", mountpoint=~"/|/boot|/var.*"}
+            / node_filesystem_size_bytes < 0.10
+        for: 15m
+        annotations:
+          summary: "{{ $labels.host }}: less than 10% disk free on {{ $labels.mountpoint }}."
+      - alert: MemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 15m
+        annotations:
+          summary: "{{ $labels.host }}: less than 10% memory available."
+
+  - name: units
+    rules:
+      # david is also a homelab: only the monitoring and ingress units count there.
+      - alert: UnitFailed
+        expr: >
+          node_systemd_unit_state{state="failed", host!="david"} == 1
+          or node_systemd_unit_state{state="failed", host="david",
+            name=~"(prometheus|prometheus-node-exporter|alertmanager|loki|grafana|gatus-stillframe|caddy|cloudflared_tunnel)\\.service"} == 1
+        for: 10m
+        annotations:
+          summary: "{{ $labels.host }}: {{ $labels.name }} failed."
+      - alert: ServiceNotRunning
+        expr: >
+          node_systemd_unit_state{state="active",
+            name=~"(stillframe-gateway|stillframe-hostd|postgresql|cloudflared-tunnel|podman-zitadel|podman-zitadel-login)\\.service"} == 0
+        for: 5m
+        annotations:
+          summary: "{{ $labels.host }}: {{ $labels.name }} is not running."
+      - alert: OrganizationBackupRestarting
+        expr: node_systemd_unit_state{state="activating", name=~"stillframe-backup@.+\\.service"} == 1
+        for: 15m
+        annotations:
+          summary: "{{ $labels.host }}: {{ $labels.name }} keeps restarting."
+
+  - name: backups
+    rules:
+      - alert: BackupNotSucceeded
+        expr: >
+          time() - (backup_last_success_timestamp_seconds
+            or backup_watched_since_timestamp_seconds) > 26 * 3600
+        for: 15m
+        annotations:
+          summary: "{{ $labels.host }}: {{ $labels.backup }} has not succeeded in 26 hours."
+
+  - name: logs
+    rules:
+      - alert: LogsDropped
+        expr: increase(loki_write_dropped_entries_total[15m]) > 0
+        for: 15m
+        annotations:
+          summary: "{{ $labels.host }} is dropping log lines instead of sending them."
+
+  - name: stillframe-status
+    rules:
+      - alert: StatusCheckFailing
+        expr: gatus_results_endpoint_success{job="stillframe-status"} == 0
+        for: 3m
+        annotations:
+          summary: "Status page check failing: {{ $labels.name }}."
+      - alert: CertificateExpiring
+        expr: gatus_results_certificate_expiration_seconds{job="stillframe-status"} < 14 * 86400
+        for: 1h
+        annotations:
+          summary: "{{ $labels.name }}: TLS certificate expires within 14 days."

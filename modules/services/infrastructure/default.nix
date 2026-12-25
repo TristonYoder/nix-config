@@ -4,6 +4,7 @@
   imports = [
     ./caddy.nix
     ./cloudflared.nix
+    ./observability
     ./cortendesk.nix
     ./rustdesk-agent.nix
     ./headscale.nix

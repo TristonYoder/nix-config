@@ -95,6 +95,9 @@ Providers read the `modules.services.vHosts.hosts` registry and implement cross-
 | `dashboard-homarr.nix` | `modules.services.providers.dashboard-homarr` | Homarr API-driven dashboard (cross-host) |
 | `cloudflare-tunnel.nix` | `modules.services.providers.cloudflare-tunnel` | Expose `public = true` vHosts via cloudflared |
 
+Metrics, logs, alerts and the Stillframe status page are apart from these:
+[`services/infrastructure/observability/README.md`](services/infrastructure/observability/README.md).
+
 All four (Caddy + Technitium + Gatus + Homepage) are enabled by default in `profiles/server.nix`.
 
 ### Media (`services/media/`)

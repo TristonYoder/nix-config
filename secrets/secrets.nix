@@ -185,6 +185,12 @@ in
   "stillframe-s3-secret.age".publicKeys = davidKeys;
   "stillframe-s3-env.age".publicKeys = davidKeys;
 
+  # Metrics and logs (modules/services/infrastructure/observability/README.md).
+  "observability-targets.age".publicKeys = davidKeys; # Prometheus file_sd JSON: other hosts
+  "observability-slack-token.age".publicKeys = davidKeys; # Slack bot token (xoxb-, chat:write)
+  "observability-grafana-admin-password.age".publicKeys = davidKeys;
+  "observability-grafana-secret-key.age".publicKeys = davidKeys; # 64 random hex characters
+
   # Plex token for JellyPlex-Watched
   "plex-token.age".publicKeys = davidKeys;
 

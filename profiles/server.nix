@@ -58,6 +58,9 @@
     tokenFile = lib.mkDefault config.age.secrets.cloudflared-token-current.path;
   };
   modules.services.infrastructure.postgresql.enable = lib.mkDefault true;
+  # Metrics, logs and alerts, and the public Stillframe status page.
+  modules.services.infrastructure.observability.enable = lib.mkDefault true;
+  modules.services.infrastructure.stillframeStatus.enable = lib.mkDefault true;
   modules.services.infrastructure.scrutiny.enable = lib.mkDefault true;
   modules.services.infrastructure.tailscale.enable = lib.mkDefault true;
   modules.services.infrastructure.technitium.enable = lib.mkDefault true;

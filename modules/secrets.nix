@@ -172,6 +172,19 @@ with lib;
       "nix-cache-signing-key" = { file = ../secrets/nix-cache-signing-key.age; owner = "github-actions"; group = "github-actions"; mode = "0400"; };
     })
 
+    // (let
+      obs = config.modules.services.infrastructure.observability;
+    in
+    optionalAttrs (obs.enable && obs.has.targets) {
+      # Scrape targets on other hosts (JSON, so Prometheus reads it by its extension).
+      "observability-targets.json" = { file = ../secrets/observability-targets.age; owner = "prometheus"; group = "prometheus"; mode = "0400"; };
+    } // optionalAttrs (obs.enable && obs.has.slack) {
+      "observability-slack-token" = { file = ../secrets/observability-slack-token.age; owner = "root"; group = "root"; mode = "0400"; };
+    } // optionalAttrs (obs.enable && obs.has.grafana) {
+      "observability-grafana-admin-password" = { file = ../secrets/observability-grafana-admin-password.age; owner = "grafana"; group = "grafana"; mode = "0400"; };
+      "observability-grafana-secret-key" = { file = ../secrets/observability-grafana-secret-key.age; owner = "grafana"; group = "grafana"; mode = "0400"; };
+    })
+
     // (optionalAttrs config.modules.services.infrastructure.cloudflared.enable {
       # Encrypted to davidKeys only
       "cloudflared-token-current" = { file = ../secrets/cloudflared-token-current.age; owner = "cloudflared"; group = "cloudflared"; mode = "0400"; };
