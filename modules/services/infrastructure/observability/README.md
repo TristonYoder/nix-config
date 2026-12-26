@@ -9,14 +9,14 @@ don't. It can move to another provider, never onto the provider the hosted hosts
 | Prometheus | `127.0.0.1:9090` | `/var/lib/prometheus2` | 1 year, at most 20 GB |
 | Alertmanager | `127.0.0.1:9093` | `/var/lib/alertmanager` | |
 | Loki | `127.0.0.1:3100`, some local users only; push on `:3110` (Caddy) | `/var/lib/loki` | 30 days |
-| Grafana | `127.0.0.1:3031`; `:3030` (Caddy, tailnet only) | `/var/lib/grafana` | |
+| Grafana | `127.0.0.1:3031`; `grafana.theyoder.family` (vHost, internal only) | `/var/lib/grafana` | |
 | Status page (Gatus) | `127.0.0.1:8190` behind Caddy, `status.stillfra.me` | `/var/lib/private/gatus-stillframe` | 90 days of checks |
 
 The other hosts' side (exporters, log scrubbing) is in their own repository.
 
 ## Looking
 
-Grafana: `http://david:3030` (tailnet), user `admin`. Dashboards: Stillframe overview, Stillframe hosted, Self-hosted, Hosts, Logs.
+Grafana: `https://grafana.theyoder.family` (LAN or tailnet), sign in with Pocket ID; local user `admin` is the fallback. Dashboards: Stillframe overview, Stillframe hosted, Self-hosted, Hosts, Logs.
 Dashboards and data sources are files here (`dashboards/*.json`); changes made in the UI can't be
 saved, so edit the JSON.
 
@@ -30,8 +30,18 @@ In `secrets/`, each optional: without it that part is off and the build warns.
 | `observability-slack-env.age` | `SLACK_TOKEN=` (bot token, `xoxb-`, `chat:write`) and `SLACK_CHANNEL=`; the bot must be in the channel |
 | `observability-grafana-admin-password.age` | first password of `admin` |
 | `observability-grafana-secret-key.age` | `openssl rand -hex 32`; don't change it later |
+| `observability-grafana-oidc-secret.age` | client secret from Pocket ID, the value alone |
 
 Encrypt with `secrets/encrypt-secret.sh -n <file> -e`, `git add`, then deploy.
+
+## Pocket ID
+
+At `id.theyoder.family`:
+
+1. OIDC client "Grafana", client ID `grafana`, callback URL
+   `https://grafana.theyoder.family/login/generic_oauth`.
+2. Group `grafana_admin` with the people who get in; they are Grafana admins. Others are refused.
+   If the client is limited to certain groups, include this one.
 
 ## Adding a scrape target
 

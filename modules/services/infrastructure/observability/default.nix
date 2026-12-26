@@ -30,6 +30,7 @@ in
         slack = pathExists (secretFile "observability-slack-env");
         grafana = pathExists (secretFile "observability-grafana-admin-password")
           && pathExists (secretFile "observability-grafana-secret-key");
+        grafanaOidc = pathExists (secretFile "observability-grafana-oidc-secret");
       };
       description = "Which parts have their secrets.";
     };
@@ -42,7 +43,9 @@ in
       ++ optional (!cfg.has.slack)
         "observability: secrets/observability-slack-env.age is missing, so alerts are not sent."
       ++ optional (!cfg.has.grafana)
-        "observability: the Grafana secrets are missing, so Grafana is off.";
+        "observability: the Grafana secrets are missing, so Grafana is off."
+      ++ optional (cfg.has.grafana && !cfg.has.grafanaOidc)
+        "observability: secrets/observability-grafana-oidc-secret.age is missing, so Grafana has no Pocket ID sign-in.";
 
     # This host's own metrics, for Prometheus next to it.
     services.prometheus.exporters.node = {

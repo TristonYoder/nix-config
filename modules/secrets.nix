@@ -183,6 +183,8 @@ with lib;
     } // optionalAttrs (obs.enable && obs.has.grafana) {
       "observability-grafana-admin-password" = { file = ../secrets/observability-grafana-admin-password.age; owner = "grafana"; group = "grafana"; mode = "0400"; };
       "observability-grafana-secret-key" = { file = ../secrets/observability-grafana-secret-key.age; owner = "grafana"; group = "grafana"; mode = "0400"; };
+    } // optionalAttrs (obs.enable && obs.has.grafana && obs.has.grafanaOidc) {
+      "observability-grafana-oidc-secret" = { file = ../secrets/observability-grafana-oidc-secret.age; owner = "grafana"; group = "grafana"; mode = "0400"; };
     })
 
     // (optionalAttrs config.modules.services.infrastructure.cloudflared.enable {

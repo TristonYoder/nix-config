@@ -38,7 +38,7 @@ in
         (local "caddy" 2019)
         (local "cloudflared" 20241)
       ]
-      ++ optional cfg.has.grafana (local "grafana" 3031)
+      ++ optional cfg.has.grafana (local "grafana" cfg.grafana.port)
       ++ optional status.enable (local "stillframe-status" status.port)
       # Other hosts over the tailnet. Their addresses stay out of this public repo: each entry of
       # the secret names its own job and host labels (see README.md).

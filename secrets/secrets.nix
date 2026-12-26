@@ -190,6 +190,7 @@ in
   "observability-slack-env.age".publicKeys = davidKeys; # SLACK_TOKEN= and SLACK_CHANNEL= lines
   "observability-grafana-admin-password.age".publicKeys = davidKeys;
   "observability-grafana-secret-key.age".publicKeys = davidKeys; # 64 random hex characters
+  "observability-grafana-oidc-secret.age".publicKeys = davidKeys; # Pocket ID client secret
 
   # Plex token for JellyPlex-Watched
   "plex-token.age".publicKeys = davidKeys;
