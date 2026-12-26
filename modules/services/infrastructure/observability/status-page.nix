@@ -126,9 +126,10 @@ let
   configFile = pkgs.runCommand "gatus-stillframe.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
     printf 'data:image/png;base64,%s' "$(base64 -w0 ${./brand/icon.png})" > icon
     # The tab icon is the Server app's icon, the same rack the page's states use.
-    printf 'data:image/png;base64,%s' "$(base64 -w0 ${./brand/server-icon.png})" > tab
-    jq --rawfile icon icon --rawfile tab tab \
-      '.ui.logo = $icon | .ui.favicon = {default: $tab, size16x16: $tab, size32x32: $tab}' \
+    # The page template blocks data: links in <link rel=icon>, so the tab icon is a real path,
+    # served by Caddy below.
+    jq --rawfile icon icon \
+      '.ui.logo = $icon | .ui.favicon = {default: "/tab-icon.png", size16x16: "/tab-icon.png", size32x32: "/tab-icon.png"}' \
       ${pkgs.writeText "gatus-stillframe-base.json" (builtins.toJSON settings)} > $out
   '';
 in
@@ -173,9 +174,18 @@ in
       # Visitors get what the page itself loads and the badges, nothing else: no metrics, no
       # pushing results in. Gatus matches paths loosely, so this lists what is allowed.
       extraConfig = ''
+        # The tab and home-screen icons: the Server app's icon, from the store, while Gatus is down too.
+        @tab path /favicon.ico /favicon-16x16.png /favicon-32x32.png /apple-touch-icon.png /tab-icon.png
+        handle @tab {
+          root * ${./brand}
+          rewrite * /server-icon.png
+          header Content-Type image/png
+          header Cache-Control "public, max-age=86400"
+          file_server
+        }
         @method not method GET HEAD
         respond @method 404
-        @other not path / /endpoints/* /css/* /js/* /img/* /fonts/* /favicon.ico /favicon-* /apple-touch-icon.png /logo-* /manifest.json /api/v1/config /api/v1/endpoints/statuses /api/v1/endpoints/*/statuses /api/v1/endpoints/*/health/badge.svg /api/v1/endpoints/*/uptimes/*/badge.svg /api/v1/endpoints/*/response-times/*/badge.svg /api/v1/endpoints/*/response-times/*/history /api/v1/suites/statuses
+        @other not path / /endpoints/* /css/* /js/* /img/* /fonts/* /favicon.ico /favicon-* /apple-touch-icon.png /tab-icon.png /logo-* /manifest.json /api/v1/config /api/v1/endpoints/statuses /api/v1/endpoints/*/statuses /api/v1/endpoints/*/health/badge.svg /api/v1/endpoints/*/uptimes/*/badge.svg /api/v1/endpoints/*/response-times/*/badge.svg /api/v1/endpoints/*/response-times/*/history /api/v1/suites/statuses
         respond @other 404
       '';
     };
