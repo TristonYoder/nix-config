@@ -16,7 +16,7 @@ The other hosts' side (exporters, log scrubbing) is in their own repository.
 
 ## Looking
 
-Grafana: `http://david:3030` (tailnet), user `admin`. Dashboards: Stillframe overview, Hosts, Logs.
+Grafana: `http://david:3030` (tailnet), user `admin`. Dashboards: Stillframe overview, Stillframe hosted, Self-hosted, Hosts, Logs.
 Dashboards and data sources are files here (`dashboards/*.json`); changes made in the UI can't be
 saved, so edit the JSON.
 

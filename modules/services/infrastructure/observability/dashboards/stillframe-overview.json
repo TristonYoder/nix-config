@@ -11,6 +11,24 @@
   "to": "now"
  },
  "editable": false,
+ "links": [
+  {
+   "type": "link",
+   "title": "Stillframe hosted",
+   "url": "/d/stillframe-hosted",
+   "icon": "dashboard",
+   "keepTime": true,
+   "targetBlank": false
+  },
+  {
+   "type": "link",
+   "title": "Self-hosted",
+   "url": "/d/stillframe-self-hosted",
+   "icon": "dashboard",
+   "keepTime": true,
+   "targetBlank": false
+  }
+ ],
  "templating": {
   "list": []
  },
