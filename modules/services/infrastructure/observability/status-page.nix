@@ -22,6 +22,13 @@ let
     }
     (extra // { conditions = extra.conditions ++ [ "[CERTIFICATE_EXPIRATION] > 48h" ]; });
 
+  # The Mac server's menu bar rack (TapeTrayGlyph in the app) as a CSS mask: running, starting
+  # and failed. Inline, so it shows while the website is down.
+  glyph = name: ''url("data:image/svg+xml,${
+    replaceStrings [ "<" ">" "#" "\n" ] [ "%3C" "%3E" "%23" "" ]
+      (builtins.readFile (./brand + "/status-${name}.svg"))
+  }")'';
+
   settings = {
     web = { address = "127.0.0.1"; port = cfg.port; };
     metrics = true;
@@ -56,6 +63,44 @@ let
         }
         #social, button[aria-label$="mode"] { display: none; }
         html .bg-gray-200 { background-color: #3a3540; }
+
+        /* Status, in the style guide's healthy green, warning yellow and problem red. Gatus has
+           no in-between state: "issue" marks an endpoint that is up now but failed within the
+           checks its bar shows. The words stay Gatus's own. */
+        :root {
+          --good: #2fbf5b; --issue: #ffd21f; --broken: #ff7b72;
+          --glyph-good: ${glyph "good"};
+          --glyph-issue: ${glyph "issue"};
+          --glyph-broken: ${glyph "broken"};
+        }
+        html .bg-green-500 { background-color: var(--good); }
+        html .bg-red-500 { background-color: var(--broken); }
+        html .bg-green-700, html .hover\:bg-green-700:hover { background-color: #238f44; }
+        html .bg-red-700, html .hover\:bg-red-700:hover { background-color: #c25a53; }
+
+        /* The badge: its dot becomes the rack. */
+        html .rounded-full.border:has(> .bg-green-400), html .rounded-full.border:has(> .bg-red-400) {
+          gap: .4rem; background: transparent; color: var(--foreground); border-color: var(--state);
+        }
+        html .rounded-full:has(> .bg-green-400) { --state: var(--good); --glyph: var(--glyph-good); }
+        html .rounded-full:has(> .bg-red-400) { --state: var(--broken); --glyph: var(--glyph-broken); }
+        html .endpoint:has(.bg-red-500, .bg-red-700) .rounded-full:has(> .bg-green-400),
+        html .space-y-6:has(.endpoint .bg-red-500, .endpoint .bg-red-700) > .items-start > .rounded-full:has(> .bg-green-400) {
+          --state: var(--issue); --glyph: var(--glyph-issue);
+        }
+        html .rounded-full > .w-2.h-2.bg-green-400, html .rounded-full > .w-2.h-2.bg-red-400 {
+          flex: none; width: 1.5rem; height: 1.2rem; border-radius: 0; background-color: var(--state);
+          -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat;
+        }
+
+        /* The up and down arrows in an endpoint's event list. */
+        html svg.h-5.text-green-500 { --glyph: var(--glyph-good); color: var(--good); }
+        html svg.h-5.text-red-500 { --glyph: var(--glyph-broken); color: var(--broken); }
+        html svg.h-5.text-green-500, html svg.h-5.text-red-500 {
+          background-color: currentColor;
+          -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat;
+        }
+        html svg.h-5.text-green-500 > *, html svg.h-5.text-red-500 > * { display: none; }
       '';
     };
     endpoints = [
