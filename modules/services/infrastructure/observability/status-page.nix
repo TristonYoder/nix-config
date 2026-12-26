@@ -125,8 +125,10 @@ let
   # The icon travels inside the page, so it shows while the website is down.
   configFile = pkgs.runCommand "gatus-stillframe.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
     printf 'data:image/png;base64,%s' "$(base64 -w0 ${./brand/icon.png})" > icon
-    jq --rawfile icon icon \
-      '.ui.logo = $icon | .ui.favicon = {default: $icon, size16x16: $icon, size32x32: $icon}' \
+    # The tab icon is the Server app's icon, the same rack the page's states use.
+    printf 'data:image/png;base64,%s' "$(base64 -w0 ${./brand/server-icon.png})" > tab
+    jq --rawfile icon icon --rawfile tab tab \
+      '.ui.logo = $icon | .ui.favicon = {default: $tab, size16x16: $tab, size32x32: $tab}' \
       ${pkgs.writeText "gatus-stillframe-base.json" (builtins.toJSON settings)} > $out
   '';
 in
