@@ -152,7 +152,6 @@
       NSNavPanelExpandedStateForSaveMode2 = true;
       NSTableViewDefaultSizeMode = 2;
       AppleInterfaceStyle = "Dark";
-      AppleAccentColor = 1;
       AppleFontSmoothing = 1;
       NSAutomaticCapitalizationEnabled = false;
       NSAutomaticPeriodSubstitutionEnabled = false;
