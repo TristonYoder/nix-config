@@ -188,6 +188,7 @@ in
   # Metrics and logs (modules/services/infrastructure/observability/README.md).
   "observability-targets.age".publicKeys = davidKeys; # Prometheus file_sd JSON: other hosts
   "observability-slack-env.age".publicKeys = davidKeys; # SLACK_TOKEN= and SLACK_CHANNEL= lines
+  "observability-slack-alerts-env.age".publicKeys = davidKeys; # SLACK_ALERTS_CHANNEL= line
   "observability-grafana-admin-password.age".publicKeys = davidKeys;
   "observability-grafana-secret-key.age".publicKeys = davidKeys; # 64 random hex characters
   "observability-grafana-oidc-secret.age".publicKeys = davidKeys; # Pocket ID client secret

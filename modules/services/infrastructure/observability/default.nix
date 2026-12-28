@@ -28,6 +28,7 @@ in
       default = {
         targets = pathExists (secretFile "observability-targets");
         slack = pathExists (secretFile "observability-slack-env");
+        slackAlerts = pathExists (secretFile "observability-slack-alerts-env");
         grafana = pathExists (secretFile "observability-grafana-admin-password")
           && pathExists (secretFile "observability-grafana-secret-key");
         grafanaOidc = pathExists (secretFile "observability-grafana-oidc-secret");
@@ -42,6 +43,8 @@ in
         "observability: secrets/observability-targets.age is missing (or not git-added), so only david is scraped."
       ++ optional (!cfg.has.slack)
         "observability: secrets/observability-slack-env.age is missing, so alerts are not sent."
+      ++ optional (cfg.has.slack && !cfg.has.slackAlerts)
+        "observability: secrets/observability-slack-alerts-env.age is missing, so critical alerts go to SLACK_CHANNEL without @channel."
       ++ optional (!cfg.has.grafana)
         "observability: the Grafana secrets are missing, so Grafana is off."
       ++ optional (cfg.has.grafana && !cfg.has.grafanaOidc)

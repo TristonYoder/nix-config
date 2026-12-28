@@ -180,6 +180,8 @@ with lib;
       "observability-targets.json" = { file = ../secrets/observability-targets.age; owner = "prometheus"; group = "prometheus"; mode = "0400"; };
     } // optionalAttrs (obs.enable && obs.has.slack) {
       "observability-slack-env" = { file = ../secrets/observability-slack-env.age; owner = "root"; group = "root"; mode = "0400"; };
+    } // optionalAttrs (obs.enable && obs.has.slack && obs.has.slackAlerts) {
+      "observability-slack-alerts-env" = { file = ../secrets/observability-slack-alerts-env.age; owner = "root"; group = "root"; mode = "0400"; };
     } // optionalAttrs (obs.enable && obs.has.grafana) {
       "observability-grafana-admin-password" = { file = ../secrets/observability-grafana-admin-password.age; owner = "grafana"; group = "grafana"; mode = "0400"; };
       "observability-grafana-secret-key" = { file = ../secrets/observability-grafana-secret-key.age; owner = "grafana"; group = "grafana"; mode = "0400"; };

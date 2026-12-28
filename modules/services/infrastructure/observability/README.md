@@ -27,7 +27,8 @@ In `secrets/`, each optional: without it that part is off and the build warns.
 | File | Holds |
 |---|---|
 | `observability-targets.age` | other hosts to scrape, JSON below |
-| `observability-slack-env.age` | `SLACK_TOKEN=` (bot token, `xoxb-`, `chat:write`) and `SLACK_CHANNEL=`; the bot must be in the channel |
+| `observability-slack-env.age` | `SLACK_TOKEN=` (bot token, `xoxb-`, `chat:write`) and `SLACK_CHANNEL=` (notices); the bot must be in the channel |
+| `observability-slack-alerts-env.age` | `SLACK_ALERTS_CHANNEL=` (what needs a person); the bot must be in the channel |
 | `observability-grafana-admin-password.age` | first password of `admin` |
 | `observability-grafana-secret-key.age` | `openssl rand -hex 32`; don't change it later |
 | `observability-grafana-oidc-secret.age` | client secret from Pocket ID, the value alone |
@@ -70,7 +71,18 @@ Check a new target at `http://127.0.0.1:9090/targets` on david.
 
 ## Alerts
 
-`rules.yml`, sent by Alertmanager to Slack. After changing:
+`rules.yml`, sent by Alertmanager to Slack. Give each rule a `severity`:
+
+| Severity | Channel | @channel |
+|---|---|---|
+| `critical`: needs a person | `SLACK_ALERTS_CHANNEL` | when firing |
+| anything else: a notice | `SLACK_CHANNEL` | never |
+
+Each incident is posted once, with one message when it resolves. Without the alerts secret,
+everything goes to `SLACK_CHANNEL` with no mention. Units that post their own failures (Stillframe's
+backups, Zitadel's backup, archive check and disk guard) are left out of `UnitFailed`.
+
+After changing:
 
 ```bash
 cd modules/services/infrastructure/observability

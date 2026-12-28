@@ -1,15 +1,22 @@
 # Alert rules. Test after changing: promtool test rules rules.test.yml
+# severity critical: needs a person (#stillframe-alerts, @channel). warning: a notice.
 groups:
   - name: hosts
     rules:
       - alert: HostDown
         expr: up{job="node"} == 0
         for: 5m
+        keep_firing_for: 10m
+        labels:
+          severity: critical
         annotations:
           summary: "{{ $labels.host }} has not answered for 5 minutes."
       - alert: ScrapeTargetDown
         expr: up{job!="node"} == 0
         for: 10m
+        keep_firing_for: 10m
+        labels:
+          severity: critical
         annotations:
           summary: "{{ $labels.job }} on {{ $labels.host }} is not being scraped."
       - alert: DiskAlmostFull
@@ -17,23 +24,33 @@ groups:
           node_filesystem_avail_bytes{fstype=~"ext4|vfat|xfs|btrfs", mountpoint=~"/|/boot|/var.*"}
             / node_filesystem_size_bytes < 0.10
         for: 15m
+        keep_firing_for: 10m
+        labels:
+          severity: critical
         annotations:
           summary: "{{ $labels.host }}: less than 10% disk free on {{ $labels.mountpoint }}."
       - alert: MemoryLow
         expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
         for: 15m
+        labels:
+          severity: warning
         annotations:
           summary: "{{ $labels.host }}: less than 10% memory available."
 
   - name: units
     rules:
       # david is also a homelab: only the monitoring and ingress units count there.
+      # Stillframe's backup units and Zitadel's report their own failures: not twice.
       - alert: UnitFailed
         expr: >
-          node_systemd_unit_state{state="failed", host!="david"} == 1
+          node_systemd_unit_state{state="failed", host!="david",
+            name!~"stillframe-(backup|backup-purge|backup-lock|backup-retire|backup-credential|media-backup|media-retire)@.*|stillframe-(media-backups|postgres-backup)\\.service|zitadel-(postgres-backup|archive-check|disk-guard)\\.service"} == 1
           or node_systemd_unit_state{state="failed", host="david",
             name=~"(prometheus|prometheus-node-exporter|alertmanager|loki|grafana|gatus-stillframe|caddy|cloudflared_tunnel)\\.service"} == 1
-        for: 10m
+        for: 5m
+        keep_firing_for: 10m
+        labels:
+          severity: critical
         annotations:
           summary: "{{ $labels.host }}: {{ $labels.name }} failed."
       # Each host says which units it expects, in expected_active_unit.
@@ -42,6 +59,9 @@ groups:
           expected_active_unit{kind=""}
             unless on (host, name) (node_systemd_unit_state{state="active"} == 1)
         for: 5m
+        keep_firing_for: 10m
+        labels:
+          severity: critical
         annotations:
           summary: "{{ $labels.host }}: {{ $labels.name }} is not running."
       - alert: ReplicationNotRunning
@@ -49,11 +69,17 @@ groups:
           expected_active_unit{kind="replication"}
             unless on (host, name) (node_systemd_unit_state{state="active"} == 1)
         for: 15m
+        keep_firing_for: 10m
+        labels:
+          severity: critical
         annotations:
           summary: "{{ $labels.host }}: {{ $labels.name }} is not replicating."
       - alert: UnitRestarting
         expr: increase(node_systemd_service_restart_total{host!="david"}[1h]) > 3
         for: 5m
+        keep_firing_for: 10m
+        labels:
+          severity: critical
         annotations:
           summary: "{{ $labels.host }}: {{ $labels.name }} keeps restarting."
 
@@ -64,6 +90,9 @@ groups:
           time() - (backup_last_success_timestamp_seconds
             or backup_watched_since_timestamp_seconds) > 26 * 3600
         for: 15m
+        keep_firing_for: 10m
+        labels:
+          severity: critical
         annotations:
           summary: "{{ $labels.host }}: {{ $labels.backup }} {{ $labels.org }} has not succeeded in 26 hours."
 
@@ -72,17 +101,24 @@ groups:
       - alert: LogShipperDown
         expr: alloy_up == 0
         for: 10m
+        keep_firing_for: 10m
+        labels:
+          severity: critical
         annotations:
           summary: "{{ $labels.host }}: the log shipper is not answering."
       - alert: LogsDropped
         expr: increase(loki_write_dropped_entries_total[15m]) > 0
         for: 15m
+        labels:
+          severity: warning
         annotations:
           summary: "{{ $labels.host }} is dropping log lines instead of sending them."
       # Loki has no size limit of its own; 30 days of normal logs is far below this.
       - alert: LogStoreLarge
         expr: loki_data_bytes > 10e9
         for: 30m
+        labels:
+          severity: warning
         annotations:
           summary: "david: stored logs are over 10 GB."
 
@@ -91,10 +127,15 @@ groups:
       - alert: StatusCheckFailing
         expr: gatus_results_endpoint_success{job="stillframe-status"} == 0
         for: 3m
+        keep_firing_for: 10m
+        labels:
+          severity: critical
         annotations:
           summary: "Status page check failing: {{ $labels.name }}."
       - alert: CertificateExpiring
         expr: gatus_results_certificate_expiration_seconds{job="stillframe-status"} < 14 * 86400
         for: 1h
+        labels:
+          severity: warning
         annotations:
           summary: "{{ $labels.name }}: TLS certificate expires within 14 days."

@@ -22,12 +22,12 @@ tests:
       - eval_time: 6m
         alertname: HostDown
         exp_alerts:
-          - exp_labels: { job: node, host: stillframe }
+          - exp_labels: { job: node, host: stillframe, severity: critical }
             exp_annotations: { summary: "stillframe has not answered for 5 minutes." }
       - eval_time: 11m
         alertname: UnitFailed
         exp_alerts:
-          - exp_labels: { host: stillframe, name: x.service, state: failed }
+          - exp_labels: { host: stillframe, name: x.service, state: failed, severity: critical }
             exp_annotations: { summary: "stillframe: x.service failed." }
       - eval_time: 25h
         alertname: BackupNotSucceeded
@@ -35,7 +35,7 @@ tests:
       - eval_time: 27h
         alertname: BackupNotSucceeded
         exp_alerts:
-          - exp_labels: { host: stillframe, backup: pg }
+          - exp_labels: { host: stillframe, backup: pg, severity: critical }
             exp_annotations: { summary: "stillframe: pg  has not succeeded in 26 hours." }
   # A recent success wins over an old "watched since".
   - interval: 1h
@@ -65,7 +65,7 @@ tests:
       - eval_time: 10m
         alertname: ServiceNotRunning
         exp_alerts:
-          - exp_labels: { host: h, name: gone.service }
+          - exp_labels: { host: h, name: gone.service, severity: critical }
             exp_annotations: { summary: "h: gone.service is not running." }
       - eval_time: 10m
         alertname: ReplicationNotRunning
@@ -73,10 +73,25 @@ tests:
       - eval_time: 20m
         alertname: ReplicationNotRunning
         exp_alerts:
-          - exp_labels: { host: h, name: copy.service, kind: replication }
+          - exp_labels: { host: h, name: copy.service, kind: replication, severity: critical }
             exp_annotations: { summary: "h: copy.service is not replicating." }
       - eval_time: 20m
         alertname: UnitRestarting
         exp_alerts:
-          - exp_labels: { host: h, name: copy.service }
+          - exp_labels: { host: h, name: copy.service, severity: critical }
             exp_annotations: { summary: "h: copy.service keeps restarting." }
+  # Units that report their own failures are not reported twice.
+  - interval: 1m
+    input_series:
+      - series: 'node_systemd_unit_state{host="stillframe", name="stillframe-media-backup@x.service", state="failed"}'
+        values: '1x20'
+      - series: 'node_systemd_unit_state{host="id", name="zitadel-archive-check.service", state="failed"}'
+        values: '1x20'
+      - series: 'node_systemd_unit_state{host="stillframe", name="stillframe-backup-alert@x.service", state="failed"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: UnitFailed
+        exp_alerts:
+          - exp_labels: { host: stillframe, name: stillframe-backup-alert@x.service, state: failed, severity: critical }
+            exp_annotations: { summary: "stillframe: stillframe-backup-alert@x.service failed." }
