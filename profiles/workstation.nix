@@ -79,6 +79,8 @@
     # AI
     ollama
     cherry-studio
+    # From unstable to match the opencode CLI in common/system.nix
+    nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.opencode-desktop
 
     # iPod management (packaged via TristonYoder/iopenpod-flake)
     iopenpod
