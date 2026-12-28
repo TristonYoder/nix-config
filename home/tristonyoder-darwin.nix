@@ -218,6 +218,7 @@
       "visual-studio-code"
       "iterm2"
       "claude"
+      "opencode-desktop"
       
       # System Utilities
       "hazel"
